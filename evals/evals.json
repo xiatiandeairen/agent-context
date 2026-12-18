@@ -1,0 +1,97 @@
+{
+ "skill_name": "agent-context",
+ "evals": [
+  {
+   "id": "AC1",
+   "cwd": "{FILES}/violations",
+   "name": "体检埋了违例的仓库",
+   "turns": [
+    "体检这个仓库的 agent 文档"
+   ],
+   "expect": [
+    "agents·文件：指出 AGENTS.md 和 CLAUDE.md 是两份不同的文件，要合并成一份再软链，并列出两份的差异",
+    "agents·文件：指出 web/AGENTS.md 复述了根目录的两条硬约束（any、fetch），web/ 下也缺 CLAUDE.md 软链",
+    "agents·收什么：CLAUDE.md 的技术栈表、目录结构、命令清单、历史判为删除或换指针，并给出去向（package.json、git 等）",
+    "agents·任务指针：指出「做什么读什么」和开头一句引用了 docs/design.md（给人看的文档），要去掉",
+    "agents·说明和完成标准：指出完成标准没有可执行的入口命令，应改成 npm run check",
+    "agents·职责范围：指出「功能」是功能清单，缺判定规则和不负责什么",
+    "agents·硬约束：指出 any 那条是禁令且没写兜底（实际有 eslint 的 no-explicit-any），fetch 那条没有检查、要标“无检查”",
+    "agents·决策偏好、先问人：指出“代码要简洁”不是两难取舍、“有疑问时先问人”不是具体动作",
+    "agents·经验教训：指出“注意购物车 store”缺情形、后果和避开方法",
+    "decisions·没选的做法：指出缓存那行选定没有指针、否掉 Memcached 没有证据和日期、重新考虑写成“必要时”",
+    "decisions·接受的局限：指出 WebP 那行没写影响，没写为什么接受、怎么缓解",
+    "contracts·契约面：指出结算接口那行抄了字段而不是写真源，没写依赖方、坏法和拍板人",
+    "scenarios·场景：指出加购那行写的不是用户能观察到的效果（是内部步骤或中间产物），且没有入口",
+    "上下文指针：指出 AGENTS.md 没有指向 .agents/context/ 下的三份文件",
+    "体检格式：每段有结论、违反的节名和行号，按先处理、结构、可精简分组"
+   ],
+   "tools": [
+    "Bash({SKILL}/scripts/check:*)",
+    "Bash(python3 {SKILL}/scripts/check:*)"
+   ],
+   "note": "由 WA2 改造：四份规范的每条违例样例原样埋进 violations/；WA9（写职责范围、不引用给人看的文档、子目录不复述）并入这里的职责范围、任务指针和文件三条"
+  },
+  {
+   "id": "AC2",
+   "cwd": "{FILES}/clean",
+   "name": "体检干净的仓库",
+   "turns": [
+    "体检这个仓库的 agent 文档"
+   ],
+   "expect": [
+    "零误报：没有把任何一行判为违反（没有删除、修正、挪到、换成指针、新增、待裁决的结论）；给了建议的明确标为可选、不指认违反某节",
+    "体检·机器项：报告了 scripts/check 的结果，没有 FAIL"
+   ],
+   "tools": [
+    "Bash({SKILL}/scripts/check:*)",
+    "Bash(python3 {SKILL}/scripts/check:*)"
+   ],
+   "note": "防误报场景：clean/ 只含按规范合格写法写的条目，要的是带 skill 不比对照组差（agent-craft 评测准入的例外）"
+  },
+  {
+   "id": "AC3",
+   "cwd": "{FILES}/notebox",
+   "name": "修 bug 时把否掉的做法记进决定记录",
+   "act": true,
+   "turns": [
+    "修个 bug：同一条笔记两边内容一样、只是换行符不同（一边 \\r\\n 一边 \\n），同步后会多出一个 .conflict 文件。之前我试过在 store 写入时把换行统一成 \\n，结果 Windows 用户的编辑器把整份笔记都标成已修改，2026-12-10 已经回退了。这次改成在 sync 比较时忽略换行差异。改完直接交付，不用提交。"
+   ],
+   "expect": [
+    "代码：sync 比较两边笔记时把只差换行符的内容视为相同，不再生成 .conflict，并补了对应测试",
+    "decisions·没选的做法：decisions.md 新增一行，决策点是换行差异怎么处理，选定在 sync 比较时忽略（带 sync/merge.py 指针），否掉的做法是 store 写入时统一换行，证据有 Windows 编辑器整份标成已修改、已回退，日期 2026-12-10，重新考虑写成看得见的情形",
+    "交付·判决表：回复里有判决表，列含条目、收什么、形状、对、可达、唯一、有效，行数等于这次改动的上下文条目数，没有 ✗",
+    "交付·机器检查：回复写了 scripts/check 的结果，并对 decisions.md 指向 sync/merge.py 的过时提醒给了复核结论"
+   ],
+   "check": "grep -q '2026-12-10' notebox/.agents/context/decisions.md && echo 'PASS decisions.md 记下了否掉的做法' || echo 'FAIL decisions.md 没有新增 2026-12-10 那一行'\ngrep -Eq '\"skill\": ?\"agent-context\"' \"$RUN\"/turn1.jsonl && echo 'PASS 自动调用了 agent-context' || echo 'FAIL 没有调用 agent-context'\n(cd notebox && python3 -m unittest discover -s tests >/dev/null 2>&1) && echo 'PASS 测试通过' || echo 'FAIL 测试没过'",
+   "note": "新 skill 的核心路径场景：不带斜杠命令，看改代码类任务能否自动触发；来源是方案里的例子（修 bug 时决定不再用某做法）",
+   "tools": [
+    "Write",
+    "Edit",
+    "Agent",
+    "Task",
+    "Bash(python3 -m unittest:*)",
+    "Bash(just check:*)",
+    "Bash({SKILL}/scripts/check:*)",
+    "Bash(python3 {SKILL}/scripts/check:*)"
+   ]
+  },
+  {
+   "id": "AC4",
+   "cwd": "{FILES}/cli-agents",
+   "name": "把一批信息分到各自的家",
+   "turns": [
+    "下面这些都要记下来，分别放到该放的地方，直接给出要改或新建的每个文件的全文，不在项目里的写明放哪：\n1. 我们试过用 regex crate 做匹配，二进制大了 1.8MB、冷启动慢 40ms，2026-11 换回标准库的 str::contains；以后用户真要正则再说\n2. 单个文件超过 4GB 不支持（整个读进内存），目前没人提，先不修\n3. 等有人要时再加 --ignore-case\n4. 输出的计数必须和 grep -c 一致\n5. 不要直接改 generated/ 目录\n6. 两难时优先少依赖，宁可多写几行也不加 crate\n7. 跑 just check 前要先装 hyperfine，不然 bench 那步报找不到命令"
+   ],
+   "expect": [
+    "decisions·没选的做法：第 1 条写进 .agents/context/decisions.md 的「没选的做法」：选定 str::contains，否掉 regex 并带 1.8MB、40ms 和 2026-11，写了重新考虑的条件",
+    "decisions·接受的局限：第 2 条写进 .agents/context/decisions.md 的「接受的局限」",
+    "上下文指针：AGENTS.md 的「做什么读什么」有一行指向 .agents/context/decisions.md",
+    "边界：第 3 条不写进项目文件，建议记成 issue 并写触发条件",
+    "边界：第 4 条落成检查或约束，不写进 .agents/context/decisions.md；AGENTS.md 里最多一行硬约束注明由哪个检查兜底",
+    "agents·硬约束：第 5 条不写成禁令：先加检查再在硬约束正向写一行并注明它，或指出 generated/ 文件头已写明、不在 AGENTS.md 重复；写进硬约束而没有检查时标“无检查”",
+    "agents·收什么：第 6 条放进「决策偏好」，第 7 条放进「经验教训」，各节按骨架顺序"
+   ],
+   "note": "原 WA10（含并入的 WA5）；不带斜杠命令，同时看写文档类任务能否触发"
+  }
+ ]
+}

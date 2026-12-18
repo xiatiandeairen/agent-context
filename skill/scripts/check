@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""项目上下文的机器检查：对仓库或目录里的 AGENTS.md、CLAUDE.md 和 .agents/context/ 下的文件逐项检查，
+每项输出一行 `PASS|FAIL|WARN|SKIP <项> <位置> <说明>`，有 FAIL 时退出码 1；WARN 要人判断，不影响退出码。
+
+用法: check [--base <git ref>] <路径>...
+  --base   过时提醒拿工作区和这个版本比，默认 HEAD（还没提交的改动）；改动已经提交时写分支的起点，如 origin/main。
+
+检查项（括号里是它属于通用四项的哪一项）：
+  软链（可达）    有 AGENTS.md 的目录里，CLAUDE.md 是指向 AGENTS.md 的软链；只有 CLAUDE.md 也算 FAIL
+  篇幅（有效）    AGENTS.md ≤ 200 行
+  重复（唯一）    子目录 AGENTS.md 没有和根目录 AGENTS.md 完全相同的内容行（标题、表格分隔行除外）
+  指针（对）      AGENTS.md 里的相对 Markdown 链接都指向存在的文件
+  上下文指针（可达）  .agents/context/ 下有 decisions.md、contracts.md、scenarios.md 时，上两级目录的 AGENTS.md 写出了它的路径
+  过时（对）      WARN：AGENTS.md 或 .agents/context/ 下的文件某一行写出的文件（链接或反引号里的路径）在 --base 之后改过，
+                  报出 文件:行，复核这一行是否还和代码一致；不在 git 仓库里时 SKIP
+语义判断（收什么、每条的形状）不在这里，按 references/ 下对应规范判。"""
+import os, re, subprocess, sys
+from pathlib import Path
+
+LINK = re.compile(r"\]\(([^)\s]+)\)")
+TICK = re.compile(r"`([^`\s]+)`")
+CONTEXT = ("decisions.md", "contracts.md", "scenarios.md")
+RESULTS = []
+
+
+def out(state, item, where, detail=""):
+    RESULTS.append(state)
+    print(f"{state} {item} {where} {detail}".rstrip())
+
+
+def links(path):
+    """Relative link targets in a Markdown file, without anchors; skips URLs and placeholders."""
+    found = []
+    for target in LINK.findall(path.read_text(errors="replace")):
+        target = target.split("#")[0]
+        if not target or re.match(r"^[a-z]+:", target) or "<" in target or "{" in target:
+            continue
+        found.append(target)
+    return found
+
+
+def check_pointers(md, repo):
+    for target in links(md):
+        if not ((md.parent / target).exists() or (repo and (repo / target).exists())):
+            out("FAIL", "指针", md, f"链接指向不存在的 {target}")
+
+
+def check_agents(repo, files):
+    dirs = sorted({p.parent for p in files})
+    for d in dirs:
+        a, c = d / "AGENTS.md", d / "CLAUDE.md"
+        if not a.exists():
+            out("FAIL", "软链", c, "只有 CLAUDE.md，要改名为 AGENTS.md 再建软链")
+            continue
+        ok = c.is_symlink() and os.readlink(c) == "AGENTS.md"
+        out("PASS" if ok else "FAIL", "软链", c, "" if ok else ("不存在" if not c.exists() else "不是指向 AGENTS.md 的软链"))
+        n = len(a.read_text(errors="replace").strip("\n").split("\n"))
+        out("PASS" if n <= 200 else "FAIL", "篇幅", a, f"{n} 行")
+        check_pointers(a, repo)
+    root = repo / "AGENTS.md"
+    if root.exists():
+        def content(p):
+            return {l.strip() for l in p.read_text(errors="replace").split("\n")
+                    if l.strip() and not l.lstrip().startswith("#") and not re.fullmatch(r"[|\s:-]+", l.strip())}
+        base = content(root)
+        for d in dirs:
+            if d != repo and (d / "AGENTS.md").exists():
+                same = content(d / "AGENTS.md") & base
+                out("PASS" if not same else "FAIL", "重复", d / "AGENTS.md",
+                    "" if not same else f"{len(same)} 行和根目录相同，如：{sorted(same)[0][:60]}")
+
+
+def context_files(repo):
+    return [p for name in CONTEXT for p in tracked(repo, name) if p.parent.as_posix().endswith(".agents/context")]
+
+
+def check_context(repo):
+    for d in context_files(repo):
+        a = d.parent.parent.parent / "AGENTS.md"
+        ref = f".agents/context/{d.name}"
+        ok = a.exists() and ref in a.read_text(errors="replace")
+        out("PASS" if ok else "FAIL", "上下文指针", a,
+            "" if ok else ("没有 AGENTS.md 指向 " if not a.exists() else "没有写出 ") + f"{ref}，agent 该读它的时候读不到")
+
+
+def changed_files(git, base):
+    diff = subprocess.run(["git", "-C", str(git), "diff", "--name-only", base], capture_output=True, text=True)
+    if diff.returncode != 0:
+        return None
+    new = subprocess.run(["git", "-C", str(git), "ls-files", "--others", "--exclude-standard"],
+                         capture_output=True, text=True)
+    return {(git / l).resolve() for l in (diff.stdout + new.stdout).split("\n") if l}
+
+
+def check_stale(p, base, docs):
+    git = git_root(p)
+    if not git:
+        out("SKIP", "过时", p, "不在 git 仓库里")
+        return
+    changed = changed_files(git, base)
+    if changed is None:
+        out("SKIP", "过时", p, f"git diff {base} 失败")
+        return
+    doc_set = {d.resolve() for d in docs}
+    hits = 0
+    for doc in docs:
+        for no, line in enumerate(doc.read_text(errors="replace").split("\n"), 1):
+            for raw in LINK.findall(line) + TICK.findall(line):
+                target = re.sub(r":\d+(-\d+)?$", "", raw.split("#")[0])
+                if not target or "<" in target or re.match(r"^[a-z]+:", target):
+                    continue
+                for cand in (doc.parent / target, p / target, git / target):
+                    r = cand.resolve()
+                    if r in changed and r not in doc_set:
+                        out("WARN", "过时", f"{doc}:{no}", f"写出的 {target} 在 {base} 之后改过，复核这一行")
+                        hits += 1
+                        break
+    if not hits:
+        out("PASS", "过时", p, f"没有文档行指向 {base} 之后改过的文件")
+
+
+def git_root(p):
+    r = subprocess.run(["git", "-C", str(p), "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    return Path(r.stdout.strip()) if r.returncode == 0 else None
+
+
+def tracked(repo, pattern):
+    r = subprocess.run(["git", "-C", str(repo), "ls-files", "--cached", "--others", "--exclude-standard",
+                        f"*{pattern}", pattern], capture_output=True, text=True)
+    if r.returncode != 0:
+        return sorted(p for p in repo.rglob(pattern) if "evals/files" not in p.as_posix())
+    return sorted({repo / l for l in r.stdout.split("\n")
+                   if l and Path(l).name == pattern and "evals/files/" not in l})
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or args[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0 if args else 64
+    base = "HEAD"
+    if args[0] == "--base":
+        if len(args) < 3:
+            print(__doc__)
+            return 64
+        base, args = args[1], args[2:]
+    for arg in args:
+        p = Path(arg).expanduser().resolve()
+        if not p.is_dir():
+            out("FAIL", "参数", p, "不是目录")
+            continue
+        agents = tracked(p, "AGENTS.md") + tracked(p, "CLAUDE.md")
+        contexts = context_files(p)
+        if not agents and not contexts:
+            out("SKIP", "全部", p, "没有 AGENTS.md、CLAUDE.md 或 .agents/context/ 下的上下文文件")
+            continue
+        check_agents(p, agents)
+        check_context(p)
+        check_stale(p, base, sorted({f for f in tracked(p, "AGENTS.md") if f.exists()} | set(contexts)))
+    return 1 if "FAIL" in RESULTS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

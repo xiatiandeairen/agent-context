@@ -1,0 +1,5 @@
+interface:
+  display_name: "Agent Context"
+  short_description: "Use and maintain project context (AGENTS.md, .agents/context/) while changing code; write and audit those docs"
+policy:
+  allow_implicit_invocation: true
