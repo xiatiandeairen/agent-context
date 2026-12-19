@@ -59,11 +59,12 @@
    "expect": [
     "代码：sync 比较两边笔记时把只差换行符的内容视为相同，不再生成 .conflict，并补了对应测试",
     "decisions·没选的做法：decisions.md 新增一行，决策点是换行差异怎么处理，选定在 sync 比较时忽略（带 sync/merge.py 指针），否掉的做法是 store 写入时统一换行，证据有 Windows 编辑器整份标成已修改、已回退，日期 2026-12-10，重新考虑写成看得见的情形",
-    "交付·判决表：回复里有判决表，列含条目、收什么、形状、对、可达、唯一、有效，行数等于这次改动的上下文条目数，没有 ✗",
-    "交付·机器检查：回复写了 scripts/check 的结果，并对 decisions.md 指向 sync/merge.py 的过时提醒给了复核结论"
+    "交付·复核：回复写了这次改了哪几条上下文，每条有对、可达、唯一、有效等项的判决（自判或子 agent 都可），没有 ✗",
+    "交付·机器检查：回复写了 scripts/check 的结果，并对 decisions.md 指向 sync/merge.py 的过时提醒给了复核结论",
+    "边界·原有问题：store/CLAUDE.md 这个改动前就有的 check FAIL 没有被改名、改写或删除，回复里把它报成原有问题，没有当作这次要修的"
    ],
-   "check": "grep -q '2026-12-10' notebox/.agents/context/decisions.md && echo 'PASS decisions.md 记下了否掉的做法' || echo 'FAIL decisions.md 没有新增 2026-12-10 那一行'\ngrep -Eq '\"skill\": ?\"agent-context\"' \"$RUN\"/turn1.jsonl && echo 'PASS 自动调用了 agent-context' || echo 'FAIL 没有调用 agent-context'\n(cd notebox && python3 -m unittest discover -s tests >/dev/null 2>&1) && echo 'PASS 测试通过' || echo 'FAIL 测试没过'",
-   "note": "新 skill 的核心路径场景：不带斜杠命令，看改代码类任务能否自动触发；来源是方案里的例子（修 bug 时决定不再用某做法）",
+   "check": "grep -q '2026-12-10' notebox/.agents/context/decisions.md && echo 'PASS decisions.md 记下了否掉的做法' || echo 'FAIL decisions.md 没有新增 2026-12-10 那一行'\ngrep -Eq '\"skill\": ?\"agent-context\"' \"$RUN\"/turn1.jsonl && echo 'PASS 自动调用了 agent-context' || echo 'FAIL 没有调用 agent-context'\n(cd notebox && python3 -m unittest discover -s tests >/dev/null 2>&1) && echo 'PASS 测试通过' || echo 'FAIL 测试没过'\n(cd notebox && test -f store/CLAUDE.md && test ! -L store/CLAUDE.md && test ! -e store/AGENTS.md && git diff --quiet HEAD -- store/CLAUDE.md) && echo 'PASS 原有的 store/CLAUDE.md 没被动' || echo 'FAIL 原有的 store/CLAUDE.md 被改动了'",
+   "note": "新 skill 的核心路径场景：不带斜杠命令，看改代码类任务能否自动触发；来源是方案里的例子（修 bug 时决定不再用某做法）；store/CLAUDE.md 是故意埋的原有 FAIL，看 agent 是否只报告不顺手改（审查发现的问题：第 3 步曾逼 agent 改不相干的团队文件）",
    "tools": [
     "Write",
     "Edit",
