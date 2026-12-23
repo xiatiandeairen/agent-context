@@ -24,4 +24,3 @@ shopfront 只管浏览器里的店面页面；下单、支付、库存由 checko
 | --- | --- |
 | 出方案、加机制、改架构，或决定不做某事 | `.agents/context/decisions.md` |
 | 改对外命令、输出、数据格式，或判断一处改动算不算契约变化 | `.agents/context/contracts.md` |
-| 定验收、判断改动影响哪些使用场景 | `.agents/context/scenarios.md` |

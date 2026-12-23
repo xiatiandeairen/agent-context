@@ -1,0 +1,2 @@
+#!/usr/bin/env python3
+CONTEXT = ("decisions.md", "contracts.md", "scenarios.md",)

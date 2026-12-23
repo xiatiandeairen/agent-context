@@ -60,7 +60,7 @@
 ### 任务指针
 
 - 要素：任务；读什么，只指向 `SKILL.md`、`.agents/context/` 下的文件、源码、脚本和命令；`.agents/context/` 下每份文件各有一行。
-- 合格：`| 出方案、加机制、改架构，或决定不做某事 | .agents/context/decisions.md |`
+- 合格：`| 修 bug、出方案、加机制、改架构，或决定不做某事 | .agents/context/decisions.md |`
 - 违例：`| 了解设计 | docs/design.md |`（指向给人看的文档）
 
 ### 经验教训
@@ -96,9 +96,8 @@
 ## 做什么读什么
 | 任务 | 读 |
 | --- | --- |
-| 出方案、加机制、改架构，或决定不做某事 | `.agents/context/decisions.md` |
+| 修 bug、出方案、加机制、改架构，或决定不做某事 | `.agents/context/decisions.md` |
 | 改对外命令、输出、数据格式，或判断一处改动算不算契约变化 | `.agents/context/contracts.md` |
-| 定验收、判断改动影响哪些使用场景 | `.agents/context/scenarios.md` |
 
 ## 经验教训
 - <情形>：<会怎样>，<怎么避开>

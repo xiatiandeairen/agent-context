@@ -10,7 +10,7 @@
   篇幅（有效）    AGENTS.md ≤ 200 行
   重复（唯一）    子目录 AGENTS.md 没有和根目录 AGENTS.md 完全相同的内容行（标题、表格分隔行除外）
   指针（对）      AGENTS.md 里的相对 Markdown 链接都指向存在的文件
-  上下文指针（可达）  .agents/context/ 下有 decisions.md、contracts.md、scenarios.md 时，上两级目录的 AGENTS.md 写出了它的路径
+  上下文指针（可达）  .agents/context/ 下有 decisions.md、contracts.md 时，上两级目录的 AGENTS.md 写出了它的路径
   过时（对）      WARN：AGENTS.md 或 .agents/context/ 下的文件某一行写出的文件（链接或反引号里的路径）在 --base 之后改过，
                   报出 文件:行，复核这一行是否还和代码一致；不在 git 仓库里时 SKIP
 语义判断（收什么、每条的形状）不在这里，按 references/ 下对应规范判。"""
@@ -19,7 +19,7 @@ from pathlib import Path
 
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 TICK = re.compile(r"`([^`\s]+)`")
-CONTEXT = ("decisions.md", "contracts.md", "scenarios.md")
+CONTEXT = ("decisions.md", "contracts.md")
 RESULTS = []
 
 

@@ -1,0 +1,7 @@
+constraint: 改 skill/SKILL.md 或 skill/references/ 下的规范时，让 agent 写进项目上下文的每一类内容，都是用来判断做不做、做到哪算完、偏向哪边、要不要先问、会影响谁，或者怎么避开检查兜不住的坑；要求把产品行为、用例、实现步骤、具体数值写进上下文的算不过。只写名字、路径、入口命令，或给一条判断附上证据数字的，不算
+why: |-
+  用户 2026-12-22 说「agent-context一般是做判断用，不适宜太多细节，需要的时候看代码就行」。
+  细节几乎每个需求都会变，写进来很快过时，还占每个任务的上下文。
+type: spec-review
+skip_when: 这次改动没碰 skill/SKILL.md 和 skill/references/
+update_when: 用户重新定了项目上下文收哪几类内容

@@ -1,0 +1,6 @@
+constraint: 增加或去掉一种上下文文档时，五处说的是同一组文档：skill/references/ 下的规范文件、SKILL.md 的 description、SKILL.md「边界」表、agents.md 骨架的「做什么读什么」、scripts/check 的 CONTEXT；任何一处多一份或少一份都算不过
+why: |-
+  用户 2026-12-22 说「agent-context移除scenarios.md」。漏改一处，agent 就会去找一份已经没有规范的文档，或者又把它建回来。
+  （推断）现有的 agent-craft check 只查链接断没断，骨架和 check 里的残留它看不到。
+type: static
+update_when: 这五处里有一处换了写法或挪了位置
