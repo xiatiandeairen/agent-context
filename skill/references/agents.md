@@ -59,8 +59,8 @@
 
 ### 任务指针
 
-- 要素：任务；读什么，只指向 `SKILL.md`、`.agents/context/` 下的文件、源码、脚本和命令；`.agents/context/` 下每份文件各有一行。
-- 合格：`| 修 bug、出方案、加机制、改架构，或决定不做某事 | .agents/context/decisions.md |`
+- 要素：任务；读什么，只指向 `SKILL.md`、`.agents/context/` 下的文件、源码、脚本和命令；`.agents/context/` 下每份文件各有一行，`decisions.md` 那行没有这个文件时也留着：没加载本 skill 的 agent 只看得到这里。
+- 合格：`| 修 bug、出方案、加机制、改架构；试过又撤掉、决定不做某事（加一行，没有这个文件就问用户要不要建） | .agents/context/decisions.md |`
 - 违例：`| 了解设计 | docs/design.md |`（指向给人看的文档）
 
 ### 经验教训
@@ -96,7 +96,7 @@
 ## 做什么读什么
 | 任务 | 读 |
 | --- | --- |
-| 修 bug、出方案、加机制、改架构，或决定不做某事 | `.agents/context/decisions.md` |
+| 修 bug、出方案、加机制、改架构；试过又撤掉、决定不做某事（加一行，没有这个文件就问用户要不要建） | `.agents/context/decisions.md` |
 | 改对外命令、输出、数据格式，或判断一处改动算不算契约变化 | `.agents/context/contracts.md` |
 
 ## 经验教训
